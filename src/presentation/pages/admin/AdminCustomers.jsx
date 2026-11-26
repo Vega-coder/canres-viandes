@@ -189,8 +189,10 @@ export default function AdminCustomers() {
     const [updatingId, setUpdatingId] = useState(null);
     const [configModalOpen, setConfigModalOpen] = useState(false);
 
-    const { data: customers = [], loading, error } = useAsync(() => adminUseCases.listCustomers(), [version]);
-    const { data: vipConfig = DEFAULT_VIP_CONFIG, execute: reloadConfig } = useAsync(() => adminUseCases.getVipConfig(), [version]);
+    const { data: rawCustomers, loading, error } = useAsync(() => adminUseCases.listCustomers(), [version]);
+    const { data: rawVipConfig, execute: reloadConfig } = useAsync(() => adminUseCases.getVipConfig(), [version]);
+    const customers = rawCustomers ?? [];
+    const vipConfig = rawVipConfig ?? DEFAULT_VIP_CONFIG;
 
     const stats = useMemo(() => {
         const total = customers.length;
