@@ -68,6 +68,9 @@ export default function OrderConfirmation() {
                 const isPaid = data.payment_status === 'paid' || data.status === 'complete';
                 const statusStr = isPaid ? 'APPROVED' : data.status === 'open' ? 'PENDING' : 'DECLINED';
                 useCases.updateStripePayment(fetched.code, sessionId, statusStr).catch(() => {});
+                if (isPaid) {
+                    useCases.notifyOrderEmail?.({ ...fetched, paymentStatus: 'APPROVED', status: 'confirmed' }).catch(() => {});
+                }
                 setPaymentUpdate({
                     stripeSessionId: sessionId,
                     paymentStatus: statusStr,
@@ -94,10 +97,12 @@ export default function OrderConfirmation() {
     }
 
     const payment = PAYMENT_METHODS.find((m) => m.id === order.paymentMethod);
+    const isCod = order.paymentMethod === 'cod';
     const isStripe = order.paymentMethod === 'stripe' || Boolean(order.stripeSessionId) || Boolean(querySessionId);
     const isWompi = order.paymentMethod === 'wompi' || Boolean(order.wompiTransactionId);
-    const isOnlineGateway = isStripe || isWompi;
+    const isOnlineGateway = !isCod && (isStripe || isWompi);
     const gatewayStatus = order.paymentStatus || (order.stripeSessionId || order.wompiTransactionId ? 'PENDING' : null);
+    const whatsappUrl = state?.confirmationUrl || useCases.getOrderWhatsappUrl?.(order);
 
     const handleManualVerify = async () => {
         if (isStripe) {
@@ -110,6 +115,9 @@ export default function OrderConfirmation() {
                     const isPaid = data.payment_status === 'paid' || data.status === 'complete';
                     const statusStr = isPaid ? 'APPROVED' : data.status === 'open' ? 'PENDING' : 'DECLINED';
                     await useCases.updateStripePayment(order.code, sId, statusStr);
+                    if (isPaid) {
+                        useCases.notifyOrderEmail?.({ ...order, paymentStatus: 'APPROVED', status: 'confirmed' }).catch(() => {});
+                    }
                     setPaymentUpdate({
                         stripeSessionId: sId,
                         paymentStatus: statusStr,
@@ -185,6 +193,23 @@ export default function OrderConfirmation() {
                 <p className="eyebrow mt-6 text-gold-dark">{t('orderConfirmation.thank_you')}</p>
                 <h1 className="mt-3 text-4xl sm:text-5xl">{t('orderConfirmation.order_title', { code: order.code })}</h1>
                 <p className="mt-3 text-sm text-taupe">{payment?.label}</p>
+
+                {/* Banner de Pago Contra Entrega (Pendiente de confirmación del carnicero) */}
+                {isCod && (
+                    <div className="mt-6 w-full max-w-md rounded-xl border border-amber-300 bg-amber-50/70 p-5 text-left shadow-xs">
+                        <div className="flex items-center justify-between border-b border-amber-200/80 pb-3">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-amber-950">
+                                {t('orderConfirmation.cod_status_title')}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900">
+                                <FaClock className="h-3.5 w-3.5" /> {t('orderConfirmation.cod_pending_badge')}
+                            </span>
+                        </div>
+                        <p className="mt-3 text-xs text-amber-950/90 leading-relaxed">
+                            {t('orderConfirmation.cod_pending_msg')}
+                        </p>
+                    </div>
+                )}
 
                 {/* Banner de estado de pasarela segura (Stripe Canadá / Wompi) */}
                 {isOnlineGateway && (
@@ -302,7 +327,7 @@ export default function OrderConfirmation() {
                         </div>
                     </div>
                 ) : (
-                    wompiStatus === 'APPROVED' && (
+                    gatewayStatus === 'APPROVED' && (
                         <div className="mt-6 flex w-full max-w-md items-center gap-3 rounded-xl border border-taupe/20 bg-cream/30 p-4 text-left text-xs text-taupe">
                             <FaTruckFast className="h-5 w-5 text-ink shrink-0" />
                             <span>{t('orderConfirmation.preparing_msg')}</span>
@@ -310,12 +335,12 @@ export default function OrderConfirmation() {
                     )
                 )}
 
-                {state?.confirmationUrl && (
+                {whatsappUrl && (
                     <>
                         <p className="mt-8 max-w-md text-sm text-ink/80">
                             {t('orderConfirmation.whatsapp_copy')}
                         </p>
-                        <a href={state.confirmationUrl} target="_blank" rel="noreferrer" className="btn-gold mt-6 py-4">
+                        <a href={whatsappUrl} target="_blank" rel="noreferrer" className="btn-gold mt-6 py-4">
                             <FaWhatsapp className="h-4 w-4" /> {t('orderConfirmation.whatsapp_notify')}
                         </a>
                     </>

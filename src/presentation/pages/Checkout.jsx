@@ -23,7 +23,7 @@ export default function Checkout() {
         notes: '',
     }));
     const [errors, setErrors] = useState({});
-    const paymentMethod = 'stripe';
+    const [paymentMethod, setPaymentMethod] = useState('stripe');
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
@@ -69,7 +69,14 @@ export default function Checkout() {
                 customer,
                 paymentMethod,
                 redirectUrl,
+                user,
+                isVip: Boolean(user?.isVip),
             });
+
+            // Para pedidos contra entrega, notificamos de inmediato al correo de la tienda
+            if (paymentMethod === 'cod') {
+                await useCases.notifyOrderEmail?.(result.order).catch(() => {});
+            }
 
             clear();
 
@@ -93,7 +100,10 @@ export default function Checkout() {
 
             navigate(`/pedido/${result.order.code}`, {
                 replace: true,
-                state: { order: result.order },
+                state: {
+                    order: result.order,
+                    confirmationUrl: result.confirmationUrl,
+                },
             });
         } catch (err) {
             console.error('[Checkout Error]:', err);
@@ -114,6 +124,8 @@ export default function Checkout() {
                 <CheckoutForm
                     values={customer}
                     errors={errors}
+                    paymentMethod={paymentMethod}
+                    onPaymentMethodChange={setPaymentMethod}
                     onChange={handleChange}
                     onSubmit={handleSubmit}
                     submitting={submitting}

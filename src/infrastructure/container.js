@@ -8,6 +8,7 @@ import { createSupabaseProductRepository } from './repositories/supabaseProductR
 import { createSupabaseOrderRepository } from './repositories/supabaseOrderRepository.js';
 import { createSupabaseReviewRepository } from './repositories/supabaseReviewRepository.js';
 import { createWhatsappGateway } from './gateways/whatsappGateway.js';
+import { createEmailNotificationGateway } from './gateways/emailGateway.js';
 import { createWompiGateway } from './gateways/wompiGateway.js';
 import { createStripeGateway } from './gateways/stripeGateway.js';
 import { createShippingGateway } from './gateways/shippingGateway.js';
@@ -113,6 +114,7 @@ const notificationGateway = createWhatsappGateway(STORE_WHATSAPP);
 
 const wompiGateway = createWompiGateway();
 const stripeGateway = createStripeGateway();
+const emailGateway = createEmailNotificationGateway();
 
 const shippingGateway = createShippingGateway();
 
@@ -189,6 +191,8 @@ export const useCases = Object.freeze({
     submitProductReview: (reviewData) => submitProductReview(reviewData),
     voteReviewHelpful: (reviewId) => reviewRepository.incrementHelpful(reviewId),
     placeOrder: makePlaceOrder({ productRepository, orderRepository, notificationGateway }),
+    notifyOrderEmail: (order) => emailGateway.notifyNewOrder(order),
+    getOrderWhatsappUrl: (order) => notificationGateway.buildOrderMessageUrl(order),
     getOrder: makeGetOrder({ orderRepository }),
     openWompiCheckout: (params) => wompiGateway.openCheckout(params),
     getWompiTransactionStatus: (id) => wompiGateway.getTransactionStatus(id),

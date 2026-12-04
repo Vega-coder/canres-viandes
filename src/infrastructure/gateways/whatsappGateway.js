@@ -33,7 +33,10 @@ export const createWhatsappGateway = (storePhone) => ({
             ? `Hola ${first}, te escribimos de CANRES Viandes 🥩 sobre tu pedido de Cliente VIP *${order.code}* por ${formatMoney(order.total)}.`
             : `Hola ${first}, te escribimos de CANRES Viandes 🥩 sobre tu pedido *${order.code}* por ${formatMoney(order.total)}.`;
         const digits = String(order.customer.phone || '').replace(/\D/g, '');
-        const phoneWithCountry = digits.startsWith('57') ? digits : `57${digits}`;
+        let phoneWithCountry = digits;
+        if (digits.length === 10) {
+            phoneWithCountry = digits.startsWith('3') ? `57${digits}` : `1${digits}`;
+        }
         return `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(text)}`;
     },
 });
